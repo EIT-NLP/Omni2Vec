@@ -1,0 +1,5 @@
+video/full-epoch:
+  family: video
+  dataset_parser: prebuilt_pair_mix
+  data_path: data/video/pairs
+  parquet_pattern: train.parquet

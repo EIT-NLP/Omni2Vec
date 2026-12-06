@@ -63,7 +63,7 @@ def item_from_pair(row, side, rng):
     return item
 
 
-def prepare_inputs(processor, items):
+def prepare_inputs(processor, items, max_length=None, video_frame_size=None):
     """A batch shares the same media signature. Flatten images in placeholder order."""
     texts, images, videos, audios = [], [], [], []
     for item in items:
@@ -76,13 +76,16 @@ def prepare_inputs(processor, items):
             frames = item['video']
             if isinstance(frames, (str, Path)):
                 frames = _decode_video(str(frames), 8)
-            videos.append([open_image(frames[i]) for i in _sample_indices(len(frames), 8)])
+            sampled = [open_image(frames[i]) for i in _sample_indices(len(frames), 8)]
+            if video_frame_size:
+                sampled = [frame.resize((video_frame_size, video_frame_size)) for frame in sampled]
+            videos.append(sampled)
             content.append({'type': 'video'})
         if item.get('audio'):
             audios.append(open_audio(item['audio']))
             content.append({'type': 'audio'})
         text = item.get('text') or ' '
-        for token in ('<|image_1|>', '<|image_pad|>', '<|video_pad|>', '<video>', '<image>'):
+        for token in ('<|image_1|>', '<|image_pad|>', '<|video_pad|>', '<|VIDEO|>', '<|IMAGE|>', '<video>', '<image>'):
             text = text.replace(token, ' ')
         content.append({'type': 'text', 'text': ' '.join(text.split()) or ' '})
         texts.append(processor.tokenizer.apply_chat_template(
@@ -98,5 +101,12 @@ def prepare_inputs(processor, items):
     if audios:
         options.update(audio=audios, audio_kwargs={'sampling_rate': 16000, 'max_length': 2048000})
     if not (images or videos or audios):
-        options['text_kwargs'].update(truncation=True, max_length=2048)
-    return processor(**options)
+        options['text_kwargs'].update(truncation=True, max_length=min(max_length or 2048, 2048))
+    inputs = processor(**options)
+    if videos and max_length and not video_frame_size:
+        grid = inputs['video_grid_thw']
+        if (grid[:, 0] != 4).any() or (grid.prod(-1) * 2 * 14**2 > 1003520).any():
+            raise ValueError('Packed video exceeds the eight-frame pixel budget')
+    if max_length and inputs.attention_mask.sum(1).max() > max_length:
+        raise ValueError(f'Media and text exceed the sequence limit of {max_length}')
+    return inputs

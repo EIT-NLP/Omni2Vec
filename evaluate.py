@@ -8,7 +8,7 @@ from pathlib import Path
 
 import torch
 
-from src.model.encoder import Encoder, encode, model_arguments
+from src.model.encoder import load_encoder, encode, model_arguments
 from src.data.dataset.visrag_dataset import query_source2prompt, target_source2prompt
 
 
@@ -109,12 +109,13 @@ def evaluate(model, root, family, batch_size):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    model_arguments(parser)
+    model_arguments(parser, hybrid=True)
+    parser.add_argument('--max-length', type=int)
     parser.add_argument('--task', type=Path, required=True)
     parser.add_argument('--family', choices=['generic','image','visdoc','video'], default='generic')
     parser.add_argument('--batch-size', type=int, default=4)
     args = parser.parse_args()
-    model = Encoder(args, torch.device('cuda' if torch.cuda.is_available() else 'cpu'))
+    model = load_encoder(args, torch.device('cuda' if torch.cuda.is_available() else 'cpu'))
     print(json.dumps(evaluate(model, args.task, args.family, args.batch_size), indent=2))
 
 

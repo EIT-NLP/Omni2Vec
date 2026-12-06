@@ -6,8 +6,6 @@ import json
 import torch
 from torch import nn
 from torch.nn import functional as F
-from transformers import AutoProcessor, Qwen2_5OmniConfig, Qwen2_5OmniForConditionalGeneration
-from transformers import Qwen2_5OmniThinkerForConditionalGeneration
 from peft import LoraConfig, PeftModel, get_peft_model
 
 from src.model.processor import prepare_inputs
@@ -15,8 +13,11 @@ from src.model.processor import prepare_inputs
 MODELS = {size: f'Qwen/Qwen2.5-Omni-{size.upper()}' for size in ('3b', '7b')}
 
 
-def model_arguments(parser):
-    parser.add_argument('--size', choices=MODELS, required=True)
+def model_arguments(parser, *, hybrid=False):
+    sizes = [*MODELS, 'hybrid'] if hybrid else list(MODELS)
+    parser.add_argument('--size', choices=sizes, required=True)
+    if hybrid:
+        parser.add_argument('--audio-base', help='Local Qwen2.5-Omni-7B checkpoint for the hybrid audio tower')
     parser.add_argument('--base', help='Local Qwen model directory or Hugging Face model ID')
     parser.add_argument('--adapter', type=Path, help='Omni2Vec LoRA checkpoint')
 
@@ -24,6 +25,10 @@ def model_arguments(parser):
 class Encoder(nn.Module):
     def __init__(self, args, device, training=False):
         super().__init__()
+        from transformers import (AutoProcessor, Qwen2_5OmniConfig, Qwen2_5OmniForConditionalGeneration,
+                                  Qwen2_5OmniThinkerForConditionalGeneration)
+        self.max_length = getattr(args, 'max_length', None)
+        self.video_frame_size = getattr(args, 'video_frame_size', None)
         base = args.base or MODELS[args.size]
         dtype = torch.bfloat16 if device.type == 'cuda' else torch.float32
         self.processor = AutoProcessor.from_pretrained(base)
@@ -50,6 +55,9 @@ class Encoder(nn.Module):
             self.thinker.model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
         self.to(device).train(training)
 
+    def save_adapter(self, path):
+        self.thinker.model.save_pretrained(path)
+
     def forward(self, items):
         groups = defaultdict(list)
         for index, item in enumerate(items):
@@ -57,7 +65,7 @@ class Encoder(nn.Module):
             groups[signature].append(index)
         result = [None] * len(items)
         for indices in groups.values():
-            inputs = prepare_inputs(self.processor, [items[i] for i in indices])
+            inputs = prepare_inputs(self.processor, [items[i] for i in indices], self.max_length, self.video_frame_size)
             inputs = inputs.to(self.thinker.device)
             if 'feature_attention_mask' in inputs:
                 time = min(inputs.input_features.shape[-1], inputs.feature_attention_mask.shape[-1])
@@ -70,6 +78,13 @@ class Encoder(nn.Module):
             for index, vector in zip(indices, vectors.unbind()):
                 result[index] = vector
         return torch.stack(result)
+
+
+def load_encoder(args, device, training=False):
+    if args.size == 'hybrid':
+        from src.model.qwen35_audio import HybridEncoder
+        return HybridEncoder(args, device, training)
+    return Encoder(args, device, training)
 
 
 @torch.inference_mode()

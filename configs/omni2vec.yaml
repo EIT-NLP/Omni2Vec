@@ -1,0 +1,7 @@
+optimizer_steps: 49498
+global_batch_size: 64
+seed: 42
+learning_rate: 1.0e-5
+warmup_steps: 1000
+weight_decay: 0.01
+temperature: 0.02

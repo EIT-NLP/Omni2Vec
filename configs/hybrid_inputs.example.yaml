@@ -1,0 +1,23 @@
+# Directories containing the reference prepared shards, in addition to the base epoch.
+image/scaling/OneVision/DVQA:
+  shard_dir: data/hybrid/image/scaling/OneVision/DVQA
+image/scaling/OneVision/ScienceQA:
+  shard_dir: data/hybrid/image/scaling/OneVision/ScienceQA
+image/scaling/OneVision/TextOCR:
+  shard_dir: data/hybrid/image/scaling/OneVision/TextOCR
+image/scaling/OneVision/VisualWebInstruct:
+  shard_dir: data/hybrid/image/scaling/OneVision/VisualWebInstruct
+video/scaling/LLaVA-Video-178K/caption_retrieval:
+  shard_dir: data/hybrid/video/scaling/LLaVA-Video-178K/caption_retrieval
+video/scaling/LLaVA-Video-178K/qa:
+  shard_dir: data/hybrid/video/scaling/LLaVA-Video-178K/qa
+video/scaling/NExTQA/train_qa:
+  shard_dir: data/hybrid/video/scaling/NExTQA/train_qa
+visdoc/scaling/VisRAGSynthetic/ICML_Papers:
+  shard_dir: data/hybrid/visdoc/scaling/VisRAGSynthetic/ICML_Papers
+visdoc/scaling/VisRAGSynthetic/Manuallib:
+  shard_dir: data/hybrid/visdoc/scaling/VisRAGSynthetic/Manuallib
+visdoc/scaling/VisRAGSynthetic/NeurIPS_Papers:
+  shard_dir: data/hybrid/visdoc/scaling/VisRAGSynthetic/NeurIPS_Papers
+visdoc/scaling/VisRAGSynthetic/Textbooks:
+  shard_dir: data/hybrid/visdoc/scaling/VisRAGSynthetic/Textbooks
