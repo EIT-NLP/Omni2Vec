@@ -1,6 +1,6 @@
 <div align="center">
 
-# Omni2Vec
+# Omni2Vec: From Omni-Modal Language Models to Unified Embeddings
 
 **One embedding space for text, images, documents, video, and audio.**
 
@@ -131,6 +131,22 @@ Point `--data` at the directory containing `omniset.jsonl`, `catalog.jsonl`, `va
 | [Experiments](experiments/README.md) | Video distillation, loss comparisons, and the Qwen3.5-9B audio hybrid |
 | [Training logs](training_logs/README.md) | Per-step logs, checkpoint evaluations, and loss curves |
 | [Score reports](scores/) | Per-task MMEB-V3 results for both released models |
+
+## Citation
+
+If you find Omni2Vec useful in your research, please consider citing our paper:
+
+```bibtex
+@misc{lu2026omni2vecomnimodallanguagemodels,
+    title={Omni2Vec: From Omni-Modal Language Models to Unified Embeddings},
+    author={Xuan Lu and Haohang Huang and Qiang Li and Weixiong Lin and Anhao Zhao and Junlong Tong and Yuxuan Zhang and Rui Meng and Xiaoyu Shen},
+    year={2026},
+    eprint={2612.09747},
+    archivePrefix={arXiv},
+    primaryClass={cs.IR},
+    url={https://arxiv.org/abs/2612.09747}
+}
+```
 
 ## License
 
